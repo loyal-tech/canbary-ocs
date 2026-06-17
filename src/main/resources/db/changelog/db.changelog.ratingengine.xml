@@ -1,0 +1,1415 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:pro="http://www.liquibase.org/xml/ns/pro"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd
+http://www.liquibase.org/xml/ns/pro http://www.liquibase.org/xml/ns/pro/liquibase-pro-3.8.xsd">
+
+    <!-- 1. Create PulseManagement first -->
+    <changeSet id="GS09082025-001-0001" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_pulse_management"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tblm_pulse_management">
+            <column name="pulse_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="pulse_name" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pulse_unit" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pulse_value" type="DECIMAL(10,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rounding_mode" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rate_per_pulse" type="DECIMAL(10,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(50)"/>
+            <column name="created_date" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="modified_by" type="VARCHAR(50)"/>
+            <column name="modified_date" type="TIMESTAMP"
+                    defaultValueComputed="CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <!-- 2. Create RatePackage with FK to Pulse -->
+    <changeSet id="GS09082025-002-0002" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_rate_package"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tblm_rate_package">
+            <column name="rate_package_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="pulse_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="package_name" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="service_type" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <!--            <column name="start_date" type="TIMESTAMP">-->
+            <!--                <constraints nullable="false"/>-->
+            <!--            </column>-->
+            <column name="is_deleted" type="tinyint(1)" defaultValue="0"/>
+            <!--            <column name="expiry_date" type="TIMESTAMP"/>-->
+            <column name="created_by" type="VARCHAR(50)"/>
+            <column name="created_date" type="TIMESTAMP"/>
+            <column name="modified_by" type="VARCHAR(50)"/>
+            <column name="modified_date" type="TIMESTAMP"/>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="tblm_rate_package"
+                baseColumnNames="pulse_id"
+                referencedTableName="tblm_pulse_management"
+                referencedColumnNames="pulse_id"
+                constraintName="fk_rate_package_pulse"
+                onDelete="RESTRICT"/>
+    </changeSet>
+
+    <!-- 3. Create Rate Package Group -->
+    <changeSet id="GS09082025-003-0003" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_rate_package_group"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tblm_rate_package_group">
+            <column name="group_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="group_name" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <!--            <column name="effective_date" type="TIMESTAMP">-->
+            <!--                <constraints nullable="false"/>-->
+            <!--            </column>-->
+            <column name="is_deleted" type="tinyint(1)" defaultValue="0"/>
+            <!--            <column name="expiry_date" type="TIMESTAMP"/>-->
+            <column name="created_date" type="TIMESTAMP"/>
+            <column name="modified_date" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <!-- 4. Create Mapping Table -->
+    <changeSet id="GS09082025-004-0004" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblt_rate_package_group_mapping"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tblt_rate_package_group_mapping">
+            <column name="mapping_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="group_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rate_package_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nas_ip" type="VARCHAR(45)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="effective_date" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expiry_date" type="TIMESTAMP"/>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="tblt_rate_package_group_mapping"
+                baseColumnNames="group_id"
+                constraintName="fk_mapping_group"
+                referencedTableName="tblm_rate_package_group"
+                referencedColumnNames="group_id"
+                onDelete="CASCADE"/>
+
+        <addForeignKeyConstraint
+                baseTableName="tblt_rate_package_group_mapping"
+                baseColumnNames="rate_package_id"
+                constraintName="fk_mapping_package"
+                referencedTableName="tblm_rate_package"
+                referencedColumnNames="rate_package_id"
+                onDelete="CASCADE"/>
+    </changeSet>
+
+    <!-- 5. Add group reference to postpaid plan -->
+    <changeSet id="HR09082025-001-0005" author="HARSHAD RANGHOLIYA">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="TBLMPOSTPAIDPLAN" columnName="package_group_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="TBLMPOSTPAIDPLAN">
+            <column name="package_group_id" type="BIGINT">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <addForeignKeyConstraint
+                baseTableName="TBLMPOSTPAIDPLAN"
+                baseColumnNames="package_group_id"
+                referencedTableName="tblm_rate_package_group"
+                referencedColumnNames="group_id"
+                constraintName="fk_postpaid_group_id"/>
+    </changeSet>
+
+    <!-- 6. Drop rate, unit, rounding_mode from RatePackage -->
+    <changeSet id="HR09082025-002-0006" author="HARSHAD RANGHOLIYA">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="tblm_rate_package" columnName="rate"/>
+            <columnExists tableName="tblm_rate_package" columnName="unit"/>
+            <columnExists tableName="tblm_rate_package" columnName="rounding_mode"/>
+        </preConditions>
+
+        <dropColumn tableName="tblm_rate_package" columnName="rate"/>
+        <dropColumn tableName="tblm_rate_package" columnName="unit"/>
+        <dropColumn tableName="tblm_rate_package" columnName="rounding_mode"/>
+    </changeSet>
+
+    <!-- 7. Add is_pulse_applied -->
+    <changeSet id="HR09082025-003-0007" author="HARSHAD RANGHOLIYA">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="tblm_rate_package" columnName="is_pulse_applied"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="tblm_rate_package">
+            <column name="is_pulse_applied" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <changeSet id="HR09082025-004-0008" author="HARSHAD RANGHOLIYA">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="tblm_pulse_management" columnName="is_deleted"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="tblm_pulse_management">
+            <column name="is_deleted" type="tinyint(1)" defaultValue="0"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="GS09082025-005-0009" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblt_aaa_record"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="tblt_aaa_record">
+            <column name="aaa_record_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="message_id" type="VARCHAR(100)"/>
+            <column name="session_id" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="customer_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nas_ip" type="VARCHAR(45)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nas_port" type="VARCHAR(20)"/>
+            <column name="framed_ip_address" type="VARCHAR(45)"/>
+            <column name="mac_address" type="VARCHAR(17)"/>
+            <column name="called_station_id" type="VARCHAR(100)"/>
+            <column name="calling_station_id" type="VARCHAR(100)"/>
+            <column name="acct_session_id" type="VARCHAR(100)"/>
+            <column name="acct_multi_session_id" type="VARCHAR(100)"/>
+            <column name="acct_link_count" type="VARCHAR(20)"/>
+            <column name="input_octets" type="DECIMAL(20,2)"/>
+            <column name="output_octets" type="DECIMAL(20,2)"/>
+            <column name="input_gigawords" type="DECIMAL(10,2)"/>
+            <column name="output_gigawords" type="DECIMAL(10,2)"/>
+            <column name="total_data_usage_bytes" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="total_data_usage_mb" type="DECIMAL(10,4)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="total_data_usage_gb" type="DECIMAL(10,4)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_start_time" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_end_time" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_duration_seconds" type="BIGINT"/>
+            <column name="acct_status_type" type="VARCHAR(50)"/>
+            <column name="service_type" type="VARCHAR(50)"/>
+            <column name="framed_protocol" type="VARCHAR(50)"/>
+            <column name="user_service_type" type="VARCHAR(50)"/>
+            <column name="acct_authentic" type="VARCHAR(50)"/>
+            <column name="acct_terminate_cause" type="VARCHAR(50)"/>
+            <column name="realm" type="VARCHAR(100)"/>
+            <column name="nas_identifier" type="VARCHAR(100)"/>
+            <column name="nas_port_type" type="VARCHAR(50)"/>
+            <column name="connect_info" type="VARCHAR(200)"/>
+            <column name="acct_delay_time" type="VARCHAR(20)"/>
+            <column name="acct_input_octets" type="VARCHAR(20)"/>
+            <column name="acct_output_octets" type="VARCHAR(20)"/>
+            <column name="acct_session_time" type="VARCHAR(20)"/>
+            <column name="acct_input_packets" type="VARCHAR(20)"/>
+            <column name="acct_output_packets" type="VARCHAR(20)"/>
+            <column name="acct_link_count_value" type="VARCHAR(20)"/>
+            <column name="acct_multi_session_id_value" type="VARCHAR(100)"/>
+            <column name="acct_input_gigawords" type="VARCHAR(20)"/>
+            <column name="acct_output_gigawords" type="VARCHAR(20)"/>
+            <column name="processing_status" type="VARCHAR(20)" defaultValue="PENDING">
+                <constraints nullable="false"/>
+            </column>
+            <column name="error_message" type="TEXT"/>
+            <column name="raw_aaa_data" type="TEXT"/>
+            <column name="message_timestamp" type="TIMESTAMP"/>
+            <column name="source_system" type="VARCHAR(20)" defaultValue="AAA"/>
+            <column name="message_version" type="VARCHAR(10)" defaultValue="1.0"/>
+            <column name="created_date" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified_date" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="GS09082025-006-0010" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblt_rated_record"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="tblt_rated_record">
+            <column name="rated_record_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+
+            <column name="aaa_record_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="session_id" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="customer_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="username" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="nas_ip" type="VARCHAR(45)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="total_data_usage_bytes" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="total_data_usage_mb" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="total_data_usage_gb" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="session_start_time" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="session_end_time" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="session_duration_seconds" type="BIGINT"/>
+
+            <column name="service_type" type="VARCHAR(50)"/>
+
+            <!-- Plan Information -->
+            <column name="postpaid_plan_id" type="INT"/>
+            <column name="postpaid_plan_name" type="VARCHAR(100)"/>
+            <column name="plan_group" type="VARCHAR(100)"/>
+            <column name="plan_type" type="VARCHAR(50)"/>
+
+            <!-- Rate Package Information -->
+            <column name="rate_package_id" type="BIGINT"/>
+            <column name="rate_package_name" type="VARCHAR(100)"/>
+            <column name="rate_package_group_id" type="BIGINT"/>
+            <column name="rate_package_group_name" type="VARCHAR(100)"/>
+            <column name="rate_per_unit" type="DECIMAL(10,4)"/>
+            <column name="rate_unit" type="VARCHAR(10)"/>
+            <column name="rounding_mode" type="VARCHAR(20)"/>
+
+            <!-- Charging Information -->
+            <column name="base_charge" type="DECIMAL(20,2)"/>
+            <column name="overage_charge" type="DECIMAL(20,2)"/>
+            <column name="total_charge" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tax_amount" type="DECIMAL(20,2)"/>
+            <column name="final_amount" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Usage Information -->
+            <column name="included_quota_mb" type="DECIMAL(20,2)"/>
+            <column name="included_quota_gb" type="DECIMAL(20,2)"/>
+            <column name="overage_usage_mb" type="DECIMAL(20,2)"/>
+            <column name="overage_usage_gb" type="DECIMAL(20,2)"/>
+            <column name="usage_percentage" type="DECIMAL(20,2)"/>
+
+            <!-- Rating Status -->
+            <column name="rating_status" type="VARCHAR(20)" defaultValue="RATED">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rating_error_message" type="TEXT"/>
+            <column name="rating_date" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rated_by" type="VARCHAR(50)" defaultValue="RATING_ENGINE"/>
+            <column name="created_date" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified_date" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+
+    <changeSet id="GS25082025-007-0011" author="GOVIND SIRSATH">
+
+        <!-- Preconditions: Only run if columns exist in source and don't exist in target -->
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <columnExists tableName="tblm_pulse_management" columnName="rate_per_pulse"/>
+                <columnExists tableName="tblm_pulse_management" columnName="rounding_mode"/>
+                <not>
+                    <columnExists tableName="tblm_rate_package" columnName="rate_per_pulse"/>
+                </not>
+                <not>
+                    <columnExists tableName="tblm_rate_package" columnName="rounding_mode"/>
+                </not>
+            </and>
+        </preConditions>
+
+        <!-- Remove columns from tblm_pulse_management -->
+        <dropColumn tableName="tblm_pulse_management" columnName="rate_per_pulse"/>
+        <dropColumn tableName="tblm_pulse_management" columnName="rounding_mode"/>
+
+        <!-- Add columns to tblm_rate_package -->
+        <addColumn tableName="tblm_rate_package">
+            <column name="rate_per_pulse" type="DECIMAL(10,2)" defaultValueNumeric="0.00">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rounding_mode" type="VARCHAR(20)" defaultValue="">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+
+    </changeSet>
+
+    <changeSet id="GS02092025-008-0012" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <!-- Only run if 'nas_ip' column exists -->
+            <columnExists tableName="tblt_rate_package_group_mapping" columnName="nas_ip"/>
+            <!-- Only run if 'nas_ip_pattern' column does NOT already exist -->
+            <not>
+                <columnExists tableName="tblt_rate_package_group_mapping" columnName="nas_ip_pattern"/>
+            </not>
+        </preConditions>
+
+        <!-- Rename the column -->
+        <renameColumn
+                tableName="tblt_rate_package_group_mapping"
+                oldColumnName="nas_ip"
+                newColumnName="nas_ip_pattern"
+                columnDataType="VARCHAR(100)"/>
+
+        <!-- Optional: Wrap existing IPs as exact regex pattern -->
+        <update tableName="tblt_rate_package_group_mapping">
+            <column name="nas_ip_pattern" valueComputed="'^' || nas_ip_pattern || '$'"/>
+        </update>
+    </changeSet>
+
+    <changeSet id="GS02092025-009-0013" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="tblt_rate_package_group_mapping" columnName="nas_ip_pattern"/>
+            <not>
+                <columnExists tableName="tblt_rate_package_group_mapping" columnName="checked_item"/>
+            </not>
+        </preConditions>
+
+        <!-- Rename the column and increase length -->
+        <renameColumn
+                tableName="tblt_rate_package_group_mapping"
+                oldColumnName="nas_ip_pattern"
+                newColumnName="checked_item"
+                columnDataType="VARCHAR(255)"/>
+    </changeSet>
+
+    <!-- Changeset to create tblm_rated_record_distribution table with precondition -->
+    <changeSet id="GS08092025-0010-0014" author="GOVIND SIRSATH">
+
+        <!-- Precondition: Check if the table does not already exist -->
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_rated_record_distribution"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="tblm_rated_record_distribution">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="kafka_topic_name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_enabled" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="kafka_key" type="TEXT">
+                <constraints nullable="true"/>
+            </column>
+            <column name="kafka_value" type="TEXT">
+                <constraints nullable="true"/>
+            </column>
+            <column name="is_deleted" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Changeset to alter the 'overage_usage_time_seconds' column -->
+    <changeSet id="GS25092025-0011-0015" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="tblt_rated_record" columnName="overage_usage_time_seconds"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tblt_rated_record">
+            <column name="overage_usage_time_seconds" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="GS25102025-0012-0016" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="tblt_rated_record" columnName="chargeble_pulses"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tblt_rated_record">
+            <column name="chargeble_pulses" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="GS25102025-0013-0017" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+                <columnExists tableName="tblt_rated_record" columnName="overage_usage_mb"/>
+                <columnExists tableName="tblt_rated_record" columnName="overage_usage_gb"/>
+                <columnExists tableName="tblt_rated_record" columnName="total_data_usage_mb"/>
+                <columnExists tableName="tblt_rated_record" columnName="total_data_usage_gb"/>
+        </preConditions>
+        <dropColumn tableName="tblt_rated_record">
+            <column name="overage_usage_mb" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </dropColumn>
+        <dropColumn tableName="tblt_rated_record">
+            <column name="overage_usage_gb" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </dropColumn>
+        <dropColumn tableName="tblt_rated_record">
+            <column name="total_data_usage_mb" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </dropColumn>
+        <dropColumn tableName="tblt_rated_record">
+            <column name="total_data_usage_gb" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </dropColumn>
+    </changeSet>
+
+    <changeSet id="GS25102025-0014-0018" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <and>
+                <columnExists tableName="tblt_rated_record" columnName="rate_package_id"/>
+                <columnExists tableName="tblt_rated_record" columnName="postpaid_plan_id"/>
+                <columnExists tableName="tblt_rated_record" columnName="overage_usage_time_seconds"/>
+                <columnExists tableName="tblt_rated_record" columnName="total_data_usage_bytes"/>
+                <columnExists tableName="tblt_rated_record" columnName="rate_unit"/>
+                <columnExists tableName="tblt_rated_record" columnName="rate_per_unit"/>
+                <columnExists tableName="tblt_rated_record" columnName="rounding_mode"/>
+                <columnExists tableName="tblt_rated_record" columnName="chargeble_pulses"/>
+                <columnExists tableName="tblt_rated_record" columnName="base_charge"/>
+                <columnExists tableName="tblt_rated_record" columnName="total_charge"/>
+                <columnExists tableName="tblt_rated_record" columnName="final_amount"/>
+                <columnExists tableName="tblt_rated_record" columnName="rating_status"/>
+            </and>
+        </preConditions>
+
+        <sql dbms="mysql">
+            ALTER TABLE tblt_rated_record
+                MODIFY COLUMN rate_package_id BIGINT AFTER nas_ip,
+                MODIFY COLUMN postpaid_plan_id INT AFTER rate_package_id,
+                MODIFY COLUMN overage_usage_time_seconds VARCHAR(20) AFTER postpaid_plan_id,
+                MODIFY COLUMN total_data_usage_bytes DECIMAL(20,2) AFTER overage_usage_time_seconds,
+                MODIFY COLUMN rate_unit VARCHAR(10) AFTER total_data_usage_bytes,
+                MODIFY COLUMN rate_per_unit DECIMAL(10,4) AFTER rate_unit,
+                MODIFY COLUMN rounding_mode VARCHAR(20) AFTER rate_per_unit,
+                MODIFY COLUMN chargeble_pulses VARCHAR(20) AFTER rounding_mode,
+                MODIFY COLUMN base_charge VARCHAR(20) AFTER chargeble_pulses,
+                MODIFY COLUMN total_charge DECIMAL(10,4) AFTER base_charge,
+                MODIFY COLUMN final_amount DECIMAL(10,4) AFTER total_charge,
+                MODIFY COLUMN rating_status VARCHAR(20) AFTER final_amount;
+        </sql>
+    </changeSet>
+
+    <changeSet id="GS04112025-0014-0018" author="GOVIND SIRSATH">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="tblt_rated_record" columnName="base_charge"/>
+            <columnExists tableName="tblt_rated_record" columnName="final_amount"/>
+        </preConditions>
+        <dropColumn tableName="tblt_rated_record">
+            <column name="base_charge" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </dropColumn>
+        <dropColumn tableName="tblt_rated_record">
+            <column name="final_amount" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+        </dropColumn>
+    </changeSet>
+
+    <changeSet id="DS0000000211" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblt_rated_record"/>
+            <not>
+                <columnExists tableName="tblt_rated_record" columnName="re_rate_request_id"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="tblt_rated_record">
+            <column name="re_rate_request_id" type="varchar(100)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="re_rate_status" type="varchar(50)" defaultValue="NEW">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="DS0000000212" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_rerate_request" />
+            </not>
+        </preConditions>
+        <createTable tableName="tblm_rerate_request">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="request_id" type="varchar(100)">
+                <constraints unique="true" nullable="false"/>
+            </column>
+            <column name="audit_name" type="varchar(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rate_package_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rate_package_name" type="varchar(200)"/>
+            <column name="audit_parameter_field" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="audit_parameter_value" type="varchar(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fetch_query" type="text"/>
+            <column name="status" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enable" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="remark" type="text"/>
+            <column name="start_date" type="timestamp"/>
+            <column name="end_date" type="timestamp"/>
+            <column name="requested_at" type="timestamp"/>
+            <column name="is_active" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_delete" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="timestamp"/>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified_at" type="timestamp"/>
+            <column name="created_by" type="varchar(100)"/>
+            <column name="modified_by" type="varchar(100)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="DS0000000213" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_rerate_request" />
+            <not>
+                <columnExists tableName="tblm_rerate_request" columnName="version"/>
+            </not>
+        </preConditions>
+
+        <comment>
+            Add version column for JPA optimistic locking to prevent race conditions
+            when multiple VMs try to process the same re-rate request
+        </comment>
+
+        <!-- Step 1: Add version column with NULL first -->
+        <addColumn tableName="tblm_rerate_request">
+            <column name="version" type="BIGINT">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+
+        <!-- Step 2: Initialize version for all existing records -->
+        <update tableName="tblm_rerate_request">
+            <column name="version" value="0"/>
+            <where>version IS NULL</where>
+        </update>
+
+        <!-- Step 3: Make column NOT NULL after initialization -->
+        <addNotNullConstraint
+                tableName="tblm_rerate_request"
+                columnName="version"
+                columnDataType="BIGINT"
+                defaultNullValue="0"/>
+
+        <!-- Step 4: Add default value for future inserts -->
+        <addDefaultValue
+                tableName="tblm_rerate_request"
+                columnName="version"
+                defaultValueNumeric="0"/>
+        <rollback>
+            <dropColumn tableName="tblm_rerate_request" columnName="version"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="DS0000000214" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_rerate_request" />
+            <columnExists tableName="tblm_rerate_request" columnName="rate_package_id" />
+            <columnExists tableName="tblm_rerate_request" columnName="rate_package_name" />
+        </preConditions>
+        <dropColumn tableName="tblm_rerate_request">
+            <column name="rate_package_id" />
+            <column name="rate_package_name" />
+        </dropColumn>
+    </changeSet>
+    <changeSet id="DS0000000215" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblt_rated_record" />
+            <not>
+                <columnExists tableName="tblt_rated_record" columnName="version"/>
+            </not>
+        </preConditions>
+
+        <comment>
+            Add version column for JPA optimistic locking to prevent race conditions
+            when multiple VMs try to process the same re-rate request
+        </comment>
+
+        <!-- Step 1: Add version column with NULL first -->
+        <addColumn tableName="tblt_rated_record">
+            <column name="version" type="BIGINT">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+
+        <!-- Step 2: Initialize version for all existing records -->
+        <update tableName="tblt_rated_record">
+            <column name="version" value="0"/>
+            <where>version IS NULL</where>
+        </update>
+
+        <!-- Step 3: Make column NOT NULL after initialization -->
+        <addNotNullConstraint
+                tableName="tblt_rated_record"
+                columnName="version"
+                columnDataType="BIGINT"
+                defaultNullValue="0"/>
+
+        <!-- Step 4: Add default value for future inserts -->
+        <addDefaultValue
+                tableName="tblt_rated_record"
+                columnName="version"
+                defaultValueNumeric="0"/>
+        <rollback>
+            <dropColumn tableName="tblt_rated_record" columnName="version"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="DS0000000216" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblt_rated_record" />
+            <columnExists tableName="tblt_rated_record" columnName="base_charge"/>
+            <columnExists tableName="tblt_rated_record" columnName="total_charge"/>
+            <columnExists tableName="tblt_rated_record" columnName="final_amount"/>
+        </preConditions>
+
+        <comment>Increase base_charge column size to handle larger values</comment>
+
+        <!-- For MySQL -->
+        <modifyDataType tableName="tblt_rated_record"
+                        columnName="base_charge"
+                        newDataType="DECIMAL(15,2)"/>
+        <modifyDataType tableName="tblt_rated_record"
+                        columnName="total_charge"
+                        newDataType="DECIMAL(15,2)"/>
+        <modifyDataType tableName="tblt_rated_record"
+                        columnName="final_amount"
+                        newDataType="DECIMAL(15,2)"/>
+
+        <rollback>
+            <modifyDataType tableName="tblt_rated_record"
+                            columnName="base_charge"
+                            newDataType="DECIMAL(10,2)"/>
+            <modifyDataType tableName="tblt_rated_record"
+                            columnName="total_charge"
+                            newDataType="DECIMAL(10,2)"/>
+            <modifyDataType tableName="tblt_rated_record"
+                            columnName="final_amount"
+                            newDataType="DECIMAL(10,2)"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="DS0000000217" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_rerate_request" />
+            <columnExists tableName="tblm_rerate_request" columnName="audit_parameter_field" />
+            <columnExists tableName="tblm_rerate_request" columnName="audit_parameter_value" />
+            <not>
+                <columnExists tableName="tblm_rerate_request" columnName="request_parameters" />
+            </not>
+        </preConditions>
+        <dropColumn tableName="tblm_rerate_request">
+            <column name="audit_parameter_field" />
+            <column name="audit_parameter_value" />
+        </dropColumn>
+        <addColumn tableName="tblm_rerate_request">
+            <column name="request_parameters" type="VARCHAR(1000)">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <changeSet id="DS0000000218" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblt_error_rated_record"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="tblt_error_rated_record" remarks="Table for ERROR rated records">
+            <column name="error_rated_record_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_error_rated_record_id"/>
+            </column>
+
+            <!-- Core Identification -->
+            <column name="aaa_record_id" type="BIGINT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_aaa_record_id"/>
+            </column>
+            <column name="session_id" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="customer_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nas_ip" type="VARCHAR(45)">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Session Data -->
+            <column name="total_data_usage_bytes" type="DECIMAL(20,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_start_time" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_end_time" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_duration_seconds" type="BIGINT"/>
+            <column name="service_type" type="VARCHAR(50)"/>
+
+            <!-- Usage Information (just the overageUsageTime) -->
+            <column name="overage_usage_time_seconds" type="VARCHAR(15)"/>
+
+            <!-- ERROR Specific Information -->
+            <column name="error_message" type="TEXT" remarks="Error cause message">
+                <constraints nullable="false"/>
+            </column>
+            <column name="error_rated_date" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP" remarks="Time when marked as error">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Audit -->
+            <column name="created_date" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified_date" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP" remarks="Updated on change">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Version / Locking -->
+            <column name="version" type="BIGINT" defaultValueNumeric="0"/>
+        </createTable>
+
+        <!-- Indexes -->
+        <createIndex tableName="tblt_error_rated_record" indexName="idx_err_session_id">
+            <column name="session_id"/>
+        </createIndex>
+        <createIndex tableName="tblt_error_rated_record" indexName="idx_err_customer_id">
+            <column name="customer_id"/>
+        </createIndex>
+        <createIndex tableName="tblt_error_rated_record" indexName="idx_err_nas_ip">
+            <column name="nas_ip"/>
+        </createIndex>
+
+        <!-- Comments on table / columns -->
+        <sql>
+            ALTER TABLE tblt_error_rated_record
+            COMMENT = 'Table for error-rated records only';
+        </sql>
+        <sql>
+            ALTER TABLE tblt_error_rated_record
+            MODIFY COLUMN error_message TEXT COMMENT 'Error cause message',
+            MODIFY COLUMN error_rated_date DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Time when marked as error',
+            MODIFY COLUMN modified_date DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Updated automatically';
+        </sql>
+    </changeSet>
+
+    <changeSet id="DS0000000219" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblt_error_rated_record"/>
+        </preConditions>
+
+        <sql splitStatements="true" stripComments="true" endDelimiter=";">
+            INSERT INTO tblt_error_rated_record (
+            aaa_record_id,
+            session_id,
+            customer_id,
+            username,
+            nas_ip,
+            total_data_usage_bytes,
+            session_start_time,
+            session_end_time,
+            session_duration_seconds,
+            service_type,
+            overage_usage_time_seconds,
+            error_message,
+            error_rated_date,
+            created_date,
+            modified_date,
+            version
+            )
+            SELECT
+            aaa_record_id,
+            session_id,
+            customer_id,
+            username,
+            nas_ip,
+            total_data_usage_bytes,
+            session_start_time,
+            session_end_time,
+            session_duration_seconds,
+            service_type,
+            overage_usage_time_seconds,
+            rating_error_message,
+            rating_date,
+            created_date,
+            modified_date,
+            version
+            FROM tblt_rated_record
+            WHERE rating_status = 'ERROR';
+
+            DELETE FROM tblt_rated_record
+            WHERE rating_status = 'ERROR';
+
+            ALTER TABLE tblt_rated_record
+            MODIFY COLUMN rating_status VARCHAR(20) NOT NULL DEFAULT 'RATED';
+        </sql>
+
+        <rollback>
+            <sql splitStatements="true" stripComments="true" endDelimiter=";">
+                INSERT INTO tblt_rated_record (
+                aaa_record_id,
+                session_id,
+                customer_id,
+                username,
+                nas_ip,
+                total_data_usage_bytes,
+                session_start_time,
+                session_end_time,
+                session_duration_seconds,
+                service_type,
+                rating_error_message,
+                rating_date,
+                created_date,
+                modified_date,
+                version,
+                rating_status
+                )
+                SELECT
+                aaa_record_id,
+                session_id,
+                customer_id,
+                username,
+                nas_ip,
+                total_data_usage_bytes,
+                session_start_time,
+                session_end_time,
+                session_duration_seconds,
+                service_type,
+                error_message,
+                error_rated_date,
+                created_date,
+                modified_date,
+                version,
+                'ERROR'
+                FROM tblt_error_rated_record;
+
+                DELETE FROM tblt_error_rated_record;
+
+                ALTER TABLE tblt_rated_record
+                MODIFY COLUMN rating_status VARCHAR(20);
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="DS0000000220" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <!-- Check if table does not exist before creation -->
+            <not>
+                <tableExists tableName="tblm_error_config_check_result"/>
+            </not>
+        </preConditions>
+        <comment>Create tblm_error_config_check_result table for storing error configuration check results</comment>
+
+        <createTable tableName="tblm_error_config_check_result"
+                     remarks="Stores configuration check results for error rated records">
+
+            <!-- Primary Key -->
+            <column name="id" type="BIGINT"
+                    remarks="Primary key - unique identifier for each check result" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_error_config_check_result"/>
+            </column>
+
+            <!-- Foreign Key -->
+            <column name="error_rated_record_id" type="BIGINT"
+                    remarks="Foreign key reference to ErrorRatedRecord table">
+                <constraints nullable="true"/>
+            </column>
+
+            <!-- Error Message Column -->
+            <column name="error_message" type="VARCHAR(500)"
+                    remarks="Original error message from the error record">
+                <constraints nullable="true"/>
+            </column>
+
+            <!-- Ready Status Column -->
+            <column name="ready" type="BOOLEAN" defaultValue="false"
+                    remarks="Flag indicating if configuration is ready for re-rating">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Successful Checks Column -->
+            <column name="successful_checks" type="LONGTEXT"
+                    remarks="JSON/List of successful configuration checks">
+                <constraints nullable="true"/>
+            </column>
+
+            <!-- Failures Column -->
+            <column name="failures" type="LONGTEXT"
+                    remarks="JSON/List of failed configuration checks">
+                <constraints nullable="true"/>
+            </column>
+
+            <!-- Audit Columns -->
+            <column name="create_date_time" type="DATETIME"
+                    defaultValueComputed="CURRENT_TIMESTAMP"
+                    remarks="Timestamp when record was created">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="update_date_time" type="DATETIME"
+                    defaultValueComputed="CURRENT_TIMESTAMP"
+                    remarks="Timestamp when record was last updated">
+                <constraints nullable="false"/>
+            </column>
+
+        </createTable>
+    </changeSet>
+
+    <changeSet id="DS0000000221" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <!-- Check if table exists before creating indexes -->
+            <tableExists tableName="tblm_error_config_check_result"/>
+            <!-- Check if indexes do not exist -->
+            <not>
+                <indexExists indexName="idx_error_config_error_rated_record_id"/>
+            </not>
+            <not>
+                <indexExists indexName="idx_error_config_ready_status"/>
+            </not>
+            <not>
+                <indexExists indexName="idx_error_config_create_date_time"/>
+            </not>
+        </preConditions>
+        <comment>Create indexes on tblm_error_config_check_result for performance optimization</comment>
+
+        <!-- Index on error_rated_record_id for foreign key lookups -->
+        <createIndex indexName="idx_error_config_error_rated_record_id"
+                     tableName="tblm_error_config_check_result"
+                     unique="false">
+            <column name="error_rated_record_id"/>
+        </createIndex>
+
+        <!-- Index on ready status for filtering -->
+        <createIndex indexName="idx_error_config_ready_status"
+                     tableName="tblm_error_config_check_result"
+                     unique="false">
+            <column name="ready"/>
+        </createIndex>
+
+        <!-- Index on create_date_time for audit queries -->
+        <createIndex indexName="idx_error_config_create_date_time"
+                     tableName="tblm_error_config_check_result"
+                     unique="false">
+            <column name="create_date_time"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="DS0000000222" author="Deep Shah">
+
+        <preConditions onFail="MARK_RAN">
+            <!-- Check if both tables exist -->
+            <tableExists tableName="tblm_error_config_check_result"/>
+            <tableExists tableName="tblt_error_rated_record"/>
+            <!-- Check if foreign key constraint does not exist -->
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_error_config_error_rated_record"/>
+            </not>
+        </preConditions>
+
+        <comment>Add foreign key constraint from error_config_check_result to error_rated_record</comment>
+
+        <addForeignKeyConstraint baseTableName="tblm_error_config_check_result"
+                                 baseColumnNames="error_rated_record_id"
+                                 referencedTableName="tblt_error_rated_record"
+                                 referencedColumnNames="error_rated_record_id"
+                                 constraintName="fk_error_config_error_rated_record"
+                                 onDelete="CASCADE"
+                                 onUpdate="CASCADE"/>
+    </changeSet>
+
+    <changeSet id="DS0000000223" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <!-- Check if table exists -->
+            <tableExists tableName="tblm_error_config_check_result"/>
+            <!-- Check if column exists -->
+            <columnExists tableName="tblm_error_config_check_result" columnName="error_rated_record_id"/>
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*)
+                FROM information_schema.table_constraints
+                WHERE table_schema = DATABASE()
+                AND table_name = 'tblm_error_config_check_result'
+                AND constraint_name = 'uk_error_config_error_rated_record_id'
+                AND constraint_type = 'UNIQUE'
+            </sqlCheck>
+        </preConditions>
+        <comment>Add unique constraint on error_rated_record_id to ensure one result per record</comment>
+
+        <addUniqueConstraint tableName="tblm_error_config_check_result"
+                             columnNames="error_rated_record_id"
+                             constraintName="uk_error_config_error_rated_record_id"/>
+    </changeSet>
+
+    <changeSet id="DS0000000224" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <!-- Check if table exists -->
+            <tableExists tableName="tblt_aaa_record"/>
+            <tableExists tableName="tblt_error_rated_record"/>
+            <!-- Check if column exists -->
+            <not>
+                <columnExists tableName="tblt_aaa_record" columnName="cpr_id"/>
+                <columnExists tableName="tblt_error_rated_record" columnName="cpr_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tblt_aaa_record">
+            <column name="cpr_id" type="VARCHAR(500)" />
+        </addColumn>
+        <addColumn tableName="tblt_error_rated_record">
+            <column name="cpr_id" type="VARCHAR(500)" />
+        </addColumn>
+    </changeSet>
+    <changeSet id="DS0000000225" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_error_rate_request" />
+            </not>
+        </preConditions>
+        <createTable tableName="tblm_error_rate_request">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="pk_error_rate_request_id"/>
+            </column>
+            <column name="request_id" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="error_rate_request_id_uniq"/>
+            </column>
+            <column name="request_name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="request_parameters" type="VARCHAR(1000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fetch_query" type="TEXT"/>
+            <column name="status" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enable" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="start_date" type="TIMESTAMP"/>
+            <column name="end_date" type="TIMESTAMP"/>
+            <column name="requested_at" type="TIMESTAMP"/>
+            <column name="is_active" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_delete" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMP"/>
+            <column name="created_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified_at" type="TIMESTAMP"/>
+            <column name="created_by" type="VARCHAR(100)"/>
+            <column name="modified_by" type="VARCHAR(100)"/>
+            <column name="version" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="tblm_error_rate_request"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset to add status column to existing tblt_error_rated_record -->
+    <changeSet id="DS0000000226" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblt_error_rated_record" />
+            <not>
+                <columnExists tableName="tblt_error_rated_record" columnName="status" />
+            </not>
+        </preConditions>
+        <addColumn tableName="tblt_error_rated_record">
+            <column name="status" type="VARCHAR(50)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="tblt_error_rated_record" columnName="status"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="DS0000000227" author="Deep Shah">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_error_config_check_result" />
+            <not>
+                <columnExists tableName="tblm_error_config_check_result" columnName="error_rate_request_id" />
+            </not>
+        </preConditions>
+        <addColumn tableName="tblm_error_config_check_result">
+            <column name="error_rate_request_id" type="VARCHAR(100)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="tblm_error_config_check_result" columnName="error_rate_request_id"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="GS28012026-0014-0015" author="GOVIND SIRSATH">
+
+        <preConditions onFail="MARK_RAN">
+        <sqlCheck expectedResult="1">
+            SELECT COUNT(*)
+            FROM information_schema.columns
+            WHERE table_schema = DATABASE()
+              AND table_name = 'tblt_aaa_record'
+              AND column_name = 'session_end_time'
+              AND is_nullable = 'NO';
+        </sqlCheck>
+        </preConditions>
+
+        <dropNotNullConstraint
+                tableName="tblt_aaa_record"
+                columnName="session_end_time"
+                columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="GS28012026-0014-0016" author="GOVIND SIRSATH">
+
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'tblt_aaa_record'
+                  AND column_name = 'session_start_time'
+                  AND is_nullable = 'NO';
+            </sqlCheck>
+        </preConditions>
+
+        <dropNotNullConstraint
+                tableName="tblt_aaa_record"
+                columnName="session_start_time"
+                columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="GS28012026-0014-0017" author="GOVIND SIRSATH">
+
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'tblt_rated_record'
+                  AND column_name = 'session_start_time'
+                  AND is_nullable = 'NO';
+            </sqlCheck>
+        </preConditions>
+
+        <dropNotNullConstraint
+                tableName="tblt_rated_record"
+                columnName="session_start_time"
+                columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="GS28012026-0014-0018" author="GOVIND SIRSATH">
+
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'tblt_rated_record'
+                  AND column_name = 'session_end_time'
+                  AND is_nullable = 'NO';
+            </sqlCheck>
+        </preConditions>
+
+        <dropNotNullConstraint
+                tableName="tblt_rated_record"
+                columnName="session_end_time"
+                columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="GS28012026-0014-0019" author="GOVIND SIRSATH">
+
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'tblt_error_rated_record'
+                  AND column_name = 'session_start_time'
+                  AND is_nullable = 'NO';
+            </sqlCheck>
+        </preConditions>
+
+        <dropNotNullConstraint
+                tableName="tblt_error_rated_record"
+                columnName="session_start_time"
+                columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="GS28012026-0014-0020" author="GOVIND SIRSATH">
+
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'tblt_error_rated_record'
+                  AND column_name = 'session_end_time'
+                  AND is_nullable = 'NO';
+            </sqlCheck>
+        </preConditions>
+
+        <dropNotNullConstraint
+                tableName="tblt_error_rated_record"
+                columnName="session_end_time"
+                columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="DS000000000001" author="Darshit Satani">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="tblt_rated_record" columnName="is_billed"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tblt_rated_record">
+            <column name="is_billed" type="boolean" defaultValue="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="DS000000000002" author="Darshit Satani">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="tblm_rate_package" columnName="base_data_limit"/>
+                <columnExists tableName="tblm_rate_package" columnName="quota_unit"/>
+                <columnExists tableName="tblm_rate_package" columnName="overage_rate_per_pulse"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tblm_rate_package">
+            <column name="base_data_limit" type="BIGINT" defaultValue="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quota_unit" type="VARCHAR(20)" defaultValue="BYTES">
+                <constraints nullable="false"/>
+            </column>
+            <column name="overage_rate_per_pulse" type="DECIMAL(10,2)" defaultValueNumeric="0.00">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>
